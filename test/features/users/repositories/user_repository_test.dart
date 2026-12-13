@@ -1,11 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mockito/mockito.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:offline_first_app/src/common/patterns/result_pattern.dart';
 import 'package:offline_first_app/src/features/users/exceptions/user_exception.dart';
 import 'package:offline_first_app/src/features/users/models/user_model.dart';
 import 'package:offline_first_app/src/features/users/repositories/user_repository.dart';
 
-import '../user_mocks.mocks.dart';
+import 'package:offline_first_app/src/common/services/connection_service.dart';
+import 'package:offline_first_app/src/common/services/http_service.dart';
+import 'package:offline_first_app/src/features/users/services/user_service.dart';
+
+class MockConnectionService extends Mock implements ConnectionService {}
+class MockHttpService extends Mock implements HttpService {}
+class MockUserLocalService extends Mock implements UserLocalService {}
+class MockUserRepository extends Mock implements UserRepository {}
+
+
 
 void main() {
   group('UserRepository Test', () {
@@ -50,31 +59,31 @@ void main() {
 
     // Convenience stubs reused across tests.
     void stubConnected() {
-      when(mockConnectionService.checkConnection()).thenAnswer((_) async {
+      when(() => mockConnectionService.checkConnection()).thenAnswer((_) async {
         return;
       });
-      when(mockConnectionService.isConnected).thenReturn(true);
+      when(() => mockConnectionService.isConnected).thenReturn(true);
     }
 
     void stubDisconnected() {
-      when(mockConnectionService.checkConnection()).thenAnswer((_) async {
+      when(() => mockConnectionService.checkConnection()).thenAnswer((_) async {
         return;
       });
-      when(mockConnectionService.isConnected).thenReturn(false);
+      when(() => mockConnectionService.isConnected).thenReturn(false);
     }
 
     void stubLocalEmpty() {
-      when(mockUserLocalService.getUsers())
+      when(() => mockUserLocalService.getUsers())
           .thenAnswer((_) async => <UserModel>[]);
     }
 
     void stubLocalUsers() {
-      when(mockUserLocalService.getUsers())
+      when(() => mockUserLocalService.getUsers())
           .thenAnswer((_) async => tLocalUsers);
     }
 
     void stubHttp200() {
-      when(mockHttpService.getData(path: anyNamed('path'))).thenAnswer(
+      when(() => mockHttpService.getData(path: any(named: 'path'))).thenAnswer(
         (_) async => (statusCode: 200, data: tUserJson, error: null),
       );
     }
@@ -90,10 +99,10 @@ void main() {
         stubLocalEmpty();
         stubConnected();
         stubHttp200();
-        when(mockUserLocalService.clearUsers()).thenAnswer((_) async {
+        when(() => mockUserLocalService.clearUsers()).thenAnswer((_) async {
           return;
         });
-        when(mockUserLocalService.saveUsers(any)).thenAnswer((_) async {
+        when(() => mockUserLocalService.saveUsers(any())).thenAnswer((_) async {
           return;
         });
 
@@ -115,10 +124,10 @@ void main() {
           stubLocalEmpty();
           stubConnected();
           stubHttp200();
-          when(mockUserLocalService.clearUsers()).thenAnswer((_) async {
+          when(() => mockUserLocalService.clearUsers()).thenAnswer((_) async {
             return;
           });
-          when(mockUserLocalService.saveUsers(any)).thenAnswer((_) async {
+          when(() => mockUserLocalService.saveUsers(any())).thenAnswer((_) async {
             return;
           });
 
@@ -127,8 +136,8 @@ void main() {
 
           // assert — clear must happen before save
           verifyInOrder([
-            mockUserLocalService.clearUsers(),
-            mockUserLocalService.saveUsers(any),
+            () => mockUserLocalService.clearUsers(),
+            () => mockUserLocalService.saveUsers(any()),
           ]);
         },
       );
@@ -139,7 +148,7 @@ void main() {
           // arrange
           stubLocalEmpty();
           stubConnected();
-          when(mockHttpService.getData(path: anyNamed('path'))).thenAnswer(
+          when(() => mockHttpService.getData(path: any(named: 'path'))).thenAnswer(
             (_) async =>
                 (statusCode: 500, data: null, error: 'Internal Server Error'),
           );
@@ -160,7 +169,7 @@ void main() {
         stubLocalEmpty();
         stubConnected();
         when(
-          mockHttpService.getData(path: anyNamed('path')),
+          () => mockHttpService.getData(path: any(named: 'path')),
         ).thenAnswer((_) async => (statusCode: 200, data: null, error: null));
 
         // act
@@ -191,7 +200,7 @@ void main() {
           final error =
               (result as ErrorResult<List<UserModel>, UserException>).error;
           expect(error.toString(), contains('Device not connected.'));
-          verifyNever(mockHttpService.getData(path: anyNamed('path')));
+          verifyNever(() => mockHttpService.getData(path: any(named: 'path')));
         },
       );
 
@@ -210,7 +219,7 @@ void main() {
             (result as SuccessResult<List<UserModel>, UserException>).value;
         expect(users.length, equals(tLocalUsers.length));
         expect(users.first.name, equals(tLocalUsers.first.name));
-        verifyNever(mockHttpService.getData(path: anyNamed('path')));
+        verifyNever(() => mockHttpService.getData(path: any(named: 'path')));
       });
 
       test(
@@ -224,8 +233,8 @@ void main() {
           await repository.findAllUsers();
 
           // assert
-          verifyNever(mockUserLocalService.clearUsers());
-          verifyNever(mockUserLocalService.saveUsers(any));
+          verifyNever(() => mockUserLocalService.clearUsers());
+          verifyNever(() => mockUserLocalService.saveUsers(any()));
         },
       );
     });
@@ -240,13 +249,13 @@ void main() {
         // arrange — first getUsers call (before try block fails) returns empty,
         // exception is thrown, second getUsers call (in catch) returns cached.
         var callCount = 0;
-        when(mockUserLocalService.getUsers()).thenAnswer((_) async {
+        when(() => mockUserLocalService.getUsers()).thenAnswer((_) async {
           callCount++;
           // First call (inside try): empty → proceeds to checkConnection.
           // The exception is thrown by checkConnection, not getUsers.
           return callCount == 1 ? <UserModel>[] : tLocalUsers;
         });
-        when(mockConnectionService.checkConnection())
+        when(() => mockConnectionService.checkConnection())
             .thenThrow(Exception('Network failure'));
 
         // act
@@ -264,9 +273,9 @@ void main() {
         'when an exception is thrown and local cache is also empty',
         () async {
           // arrange
-          when(mockUserLocalService.getUsers())
+          when(() => mockUserLocalService.getUsers())
               .thenAnswer((_) async => <UserModel>[]);
-          when(mockConnectionService.checkConnection())
+          when(() => mockConnectionService.checkConnection())
               .thenThrow(Exception('Network failure'));
 
           // act
@@ -283,16 +292,16 @@ void main() {
       test('should call getUsers twice when an exception occurs — '
           'once in the try block and once in the catch block', () async {
         // arrange
-        when(mockUserLocalService.getUsers())
+        when(() => mockUserLocalService.getUsers())
             .thenAnswer((_) async => <UserModel>[]);
-        when(mockConnectionService.checkConnection())
+        when(() => mockConnectionService.checkConnection())
             .thenThrow(Exception('Network failure'));
 
         // act
         await repository.findAllUsers();
 
         // assert
-        verify(mockUserLocalService.getUsers()).called(2);
+        verify(() => mockUserLocalService.getUsers()).called(2);
       });
     });
 
@@ -306,10 +315,10 @@ void main() {
         stubLocalEmpty();
         stubConnected();
         stubHttp200();
-        when(mockUserLocalService.clearUsers()).thenAnswer((_) async {
+        when(() => mockUserLocalService.clearUsers()).thenAnswer((_) async {
           return;
         });
-        when(mockUserLocalService.saveUsers(any)).thenAnswer((_) async {
+        when(() => mockUserLocalService.saveUsers(any())).thenAnswer((_) async {
           return;
         });
 
