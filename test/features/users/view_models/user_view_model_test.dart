@@ -12,11 +12,12 @@ import 'package:offline_first_app/src/common/services/http_service.dart';
 import 'package:offline_first_app/src/features/users/services/user_service.dart';
 
 class MockConnectionService extends Mock implements ConnectionService {}
+
 class MockHttpService extends Mock implements HttpService {}
+
 class MockUserLocalService extends Mock implements UserLocalService {}
+
 class MockUserRepository extends Mock implements UserRepository {}
-
-
 
 void main() {
   group('UserViewModel Test', () {

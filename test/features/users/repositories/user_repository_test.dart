@@ -10,11 +10,12 @@ import 'package:offline_first_app/src/common/services/http_service.dart';
 import 'package:offline_first_app/src/features/users/services/user_service.dart';
 
 class MockConnectionService extends Mock implements ConnectionService {}
+
 class MockHttpService extends Mock implements HttpService {}
+
 class MockUserLocalService extends Mock implements UserLocalService {}
+
 class MockUserRepository extends Mock implements UserRepository {}
-
-
 
 void main() {
   group('UserRepository Test', () {
@@ -127,9 +128,10 @@ void main() {
           when(() => mockUserLocalService.clearUsers()).thenAnswer((_) async {
             return;
           });
-          when(() => mockUserLocalService.saveUsers(any())).thenAnswer((_) async {
-            return;
-          });
+          when(() => mockUserLocalService.saveUsers(any()))
+              .thenAnswer((_) async {
+                return;
+              });
 
           // act
           await repository.findAllUsers();
@@ -148,7 +150,9 @@ void main() {
           // arrange
           stubLocalEmpty();
           stubConnected();
-          when(() => mockHttpService.getData(path: any(named: 'path'))).thenAnswer(
+          when(
+            () => mockHttpService.getData(path: any(named: 'path')),
+          ).thenAnswer(
             (_) async =>
                 (statusCode: 500, data: null, error: 'Internal Server Error'),
           );
